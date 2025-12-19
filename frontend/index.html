@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOS Transcription - AI Call Processing</title>
+    <meta name="description" content="AI-powered call transcription and complaint extraction for FOS Worker Hotline">
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                        <path d="M2 17l10 5 10-5"/>
+                        <path d="M2 12l10 5 10-5"/>
+                    </svg>
+                    <span class="logo-text">FOS Transcription</span>
+                </div>
+                <nav class="nav">
+                    <a href="#upload" class="nav-link active">Upload</a>
+                    <a href="#complaints" class="nav-link">Complaints</a>
+                    <a href="#settings" class="nav-link">Settings</a>
+                </nav>
+                <div class="header-status">
+                    <div class="status-indicator" id="api-status">
+                        <span class="status-dot"></span>
+                        <span class="status-text">Checking API...</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main">
+            <!-- Upload Section -->
+            <section id="upload" class="section upload-section">
+                <div class="section-header">
+                    <h1>Upload Call Recording</h1>
+                    <p class="section-desc">Upload audio files to transcribe and extract complaint details</p>
+                </div>
+
+                <div class="upload-container">
+                    <div class="upload-zone" id="drop-zone">
+                        <div class="upload-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17,8 12,3 7,8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                        </div>
+                        <h3>Drag & Drop Audio File</h3>
+                        <p>or click to browse</p>
+                        <input type="file" id="file-input" accept=".wav,.mp3,.aac,.m4a,.ogg,.flac" hidden>
+                        <div class="upload-formats">
+                            Supported: WAV, MP3, AAC, M4A, OGG, FLAC
+                        </div>
+                    </div>
+
+                    <div class="upload-options">
+                        <div class="form-group">
+                            <label for="ticket-number">Ticket Number (optional)</label>
+                            <input type="text" id="ticket-number" placeholder="e.g., DP230707-881342">
+                        </div>
+                        <div class="form-group">
+                            <label for="language">Language</label>
+                            <select id="language">
+                                <option value="ur">Urdu</option>
+                                <option value="en">English</option>
+                                <option value="auto">Auto-detect</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Processing Status -->
+                <div class="processing-container" id="processing-container" hidden>
+                    <div class="processing-card">
+                        <div class="processing-header">
+                            <h3>Processing: <span id="processing-filename">audio.wav</span></h3>
+                            <span class="processing-badge" id="processing-badge">Processing</span>
+                        </div>
+                        <div class="processing-stages">
+                            <div class="stage" id="stage-1">
+                                <div class="stage-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <polyline points="12 6 12 12 16 14"/>
+                                    </svg>
+                                </div>
+                                <span>Audio Processing</span>
+                            </div>
+                            <div class="stage" id="stage-2">
+                                <div class="stage-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                                        <line x1="12" y1="19" x2="12" y2="23"/>
+                                    </svg>
+                                </div>
+                                <span>Transcription</span>
+                            </div>
+                            <div class="stage" id="stage-3">
+                                <div class="stage-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                        <circle cx="9" cy="7" r="4"/>
+                                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                    </svg>
+                                </div>
+                                <span>Speaker Detection</span>
+                            </div>
+                            <div class="stage" id="stage-4">
+                                <div class="stage-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                                        <polyline points="2 17 12 22 22 17"/>
+                                        <polyline points="2 12 12 17 22 12"/>
+                                    </svg>
+                                </div>
+                                <span>AI Extraction</span>
+                            </div>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                        </div>
+                        <p class="processing-status" id="processing-status">Initializing...</p>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <div class="results-container" id="results-container" hidden>
+                    <div class="results-header">
+                        <h2>Extraction Results</h2>
+                        <div class="results-actions">
+                            <button class="btn btn-secondary" id="copy-json">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                                </svg>
+                                Copy JSON
+                            </button>
+                            <button class="btn btn-primary" id="new-upload">Upload Another</button>
+                        </div>
+                    </div>
+
+                    <div class="results-grid">
+                        <!-- Complaint Details Card -->
+                        <div class="result-card complaint-card">
+                            <div class="card-header">
+                                <h3>Complaint Details</h3>
+                                <span class="ticket-badge" id="result-ticket">DP230707-881342</span>
+                            </div>
+                            <div class="card-content">
+                                <div class="detail-grid">
+                                    <div class="detail-item">
+                                        <label>Worker Name</label>
+                                        <span id="result-worker-name">-</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <label>Designation</label>
+                                        <span id="result-designation">-</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <label>Company</label>
+                                        <span id="result-company">-</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <label>Branch</label>
+                                        <span id="result-branch">-</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <label>Category</label>
+                                        <span class="category-badge" id="result-category">-</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <label>Urgency</label>
+                                        <span class="urgency-badge" id="result-urgency">-</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <label>Concerned Department</label>
+                                        <span id="result-department">-</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <label>Relevant Persons</label>
+                                        <span id="result-persons">-</span>
+                                    </div>
+                                </div>
+
+                                <div class="detail-full">
+                                    <label>Complaint Summary</label>
+                                    <div class="summary-box" id="result-summary">-</div>
+                                </div>
+
+                                <div class="detail-full">
+                                    <label>Proposed Solution</label>
+                                    <div class="solution-box" id="result-solution">-</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Transcript Card -->
+                        <div class="result-card transcript-card">
+                            <div class="card-header">
+                                <h3>Call Transcript</h3>
+                                <span class="duration-badge" id="result-duration">0:00</span>
+                            </div>
+                            <div class="card-content">
+                                <div class="transcript-viewer" id="transcript-viewer">
+                                    <!-- Transcript segments will be inserted here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Processing Stats -->
+                    <div class="stats-row">
+                        <div class="stat-item">
+                            <span class="stat-value" id="stat-time">0s</span>
+                            <span class="stat-label">Processing Time</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="stat-segments">0</span>
+                            <span class="stat-label">Segments</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="stat-speakers">0</span>
+                            <span class="stat-label">Speakers</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Complaints List Section -->
+            <section id="complaints" class="section complaints-section" hidden>
+                <div class="section-header">
+                    <h1>Recent Complaints</h1>
+                    <button class="btn btn-secondary" id="refresh-complaints">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 4 23 10 17 10"/>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                        </svg>
+                        Refresh
+                    </button>
+                </div>
+                <div class="complaints-table-container">
+                    <table class="complaints-table">
+                        <thead>
+                            <tr>
+                                <th>Ticket</th>
+                                <th>Worker</th>
+                                <th>Company</th>
+                                <th>Category</th>
+                                <th>Urgency</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="complaints-tbody">
+                            <!-- Rows will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <!-- Toast Notifications -->
+        <div class="toast-container" id="toast-container"></div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
